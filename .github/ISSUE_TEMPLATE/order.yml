@@ -5,7 +5,7 @@ labels: [order]
 body:
   - type: markdown
     attributes:
-      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created.
+      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created. New team? Read the [checklist](https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md) first.
   - type: dropdown
     attributes: { label: Team, options: [team-a, team-b] }
     validations: { required: true }
