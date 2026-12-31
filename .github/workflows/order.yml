@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   pull-request:
-    if: startsWith(github.event.issue.title, 'Order') || startsWith(github.event.issue.title, 'New team')
+    # The fields decide which form it is. Anybody can change the title, so it does not matter.
+    if: contains(github.event.issue.body, '### Application name') || contains(github.event.issue.body, '### Team name')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,7 +41,7 @@ jobs:
           BODY: ${{ github.event.issue.body }}
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
-          KIND: ${{ startsWith(github.event.issue.title, 'New team') && 'team' || 'order' }}
+          KIND: ${{ contains(github.event.issue.body, '### Team name') && 'team' || 'order' }}
         run: |
           say() { GH_TOKEN=$ISSUE_TOKEN gh issue comment "$NUMBER" --body "$1"; }
           RESULT=$(python "scripts/$KIND.py" <<< "$BODY" 2> error.txt) || { say "Not ready yet. Edit the form (three dots, Edit) and correct:"$'\n\n'"$(cat error.txt)"; exit 1; }
@@ -53,6 +54,7 @@ jobs:
             NAME=${RESULT#orders/}; TITLE="Order: ${NAME%.yaml}"; git add "$RESULT"
             ABOUT="The \`check\` job shows the plan and builds this infrastructure on a trial cluster."; NEXT=""
           fi
+          GH_TOKEN=$ISSUE_TOKEN gh issue edit "$NUMBER" --title "$TITLE" > /dev/null
           if git diff --cached --quiet; then say "Nothing to change, this is already in place. $NEXT"; exit 0; fi
           git config user.name "platform-bot"; git config user.email "platform-bot@users.noreply.github.com"
           git switch -qc "$BRANCH"; git commit -qm "$TITLE (#$NUMBER)"; git push -q --force origin "$BRANCH"

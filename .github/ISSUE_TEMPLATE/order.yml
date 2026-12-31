@@ -1,11 +1,11 @@
 name: Order infrastructure
 description: Environments, limits, address and database for one application. The same form changes an existing order.
-title: "Order: "
+title: "Order"
 labels: [order]
 body:
   - type: markdown
     attributes:
-      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created. First time here? See the [checklist](https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md). **Your team is not on the list below? [Request a new team](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=new-team.yml).**
+      value: Leave the title as it is, a bot completes it. The form becomes a pull request. The platform team approves it, then the infrastructure is created. First time here? See the [checklist](https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md). **Your team is not on the list below? [Request a new team](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=new-team.yml).**
   - type: dropdown
     attributes:
       label: Team
