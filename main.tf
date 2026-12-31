@@ -40,7 +40,9 @@ module "application" {
   for_each     = local.orders
   team         = each.value.team
   application  = each.value.application
-  config_repo  = each.value.config_repo
+  # A team has one configuration repository with a folder per application. Older orders name their own repository.
+  config_repo  = try(each.value.config_repo, "${each.value.team}-config")
+  folder       = can(each.value.config_repo) ? "" : each.value.application
   environments = each.value.environments
   depends_on   = [module.environment, module.postgres]
 }

@@ -1,3 +1,4 @@
+code_repo: demo-hello-service
 config_repo: demo-hello-config
 environments: [test, uat, prod]
 size: small

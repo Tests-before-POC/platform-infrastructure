@@ -8,6 +8,7 @@ terraform {
 locals {
   name = "${var.team}-${var.application}"
   repo = "https://github.com/${var.organisation}/${var.config_repo}.git"
+  path = var.folder == "" ? "" : "${var.folder}/"
 }
 
 # What the team may deploy, and where: only from its own repository and only to its own namespaces.
@@ -40,12 +41,14 @@ resource "kubernetes_manifest" "applications" {
     spec = {
       goTemplate        = true
       goTemplateOptions = ["missingkey=error"]
+      # A file deleted by mistake stops the updates, but the running application stays.
+      syncPolicy = { preserveResourcesOnDeletion = true }
       generators = [{
         git = {
           repoURL             = local.repo
           revision            = "main"
           requeueAfterSeconds = 60
-          files               = [for e in var.environments : { path = "envs/${e}/image.yaml" }]
+          files               = [for e in var.environments : { path = "${local.path}envs/${e}/image.yaml" }]
         }
       }]
       template = {
@@ -58,9 +61,9 @@ resource "kubernetes_manifest" "applications" {
             path           = "chart"
             helm = {
               valueFiles = [
-                "../base/values.yaml",
-                "../envs/{{ .path.basename }}/values.yaml",
-                "../envs/{{ .path.basename }}/image.yaml",
+                "../${local.path}base/values.yaml",
+                "../${local.path}envs/{{ .path.basename }}/values.yaml",
+                "../${local.path}envs/{{ .path.basename }}/image.yaml",
               ]
             }
           }

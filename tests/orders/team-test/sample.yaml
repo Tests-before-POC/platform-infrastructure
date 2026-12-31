@@ -1,5 +1,5 @@
 # Used only by scripts/trial.sh. It is never ordered for real.
-config_repo: demo-sample-config
+code_repo: demo-sample-app
 environments: [test]
 size: small
 entry: { service: api, port: 80 }

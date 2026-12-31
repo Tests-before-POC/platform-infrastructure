@@ -8,7 +8,7 @@ from team import FORM, NAME, teams
 FIELDS = {
     "team": ("Team", NAME, "choose a team from the list"),
     "application": ("Application name", r"[a-z][a-z0-9-]{1,18}[a-z0-9]", "one short name, 3-20 small letters, digits or dashes, no spaces and no team name, like `notes`"),
-    "config_repo": ("Configuration repository", r"[a-z0-9-]{3,43}-config", "only the name, no address. It ends with `-config`, like `demo-notes-config`. It is not the repository with the code"),
+    "code_repo": ("Code repository", r"(?!.*-config$)[a-z0-9][a-z0-9._-]{1,79}", "only the name of the repository with the code, no address, like `demo-notes-app`"),
     "size": ("Size", r"small|medium", "choose `small` or `medium`"),
     "entry": ("Service open to users", r"[a-z][a-z0-9-]{1,40}:\d{2,5}", "name of the service, colon, port, no spaces, like `web:8080`"),
 }
@@ -23,15 +23,15 @@ def quote(text):
 
 
 def taken(order, folder=ORDERS):
-    """The application name becomes the address and the repository belongs to one application, so both must be unique."""
+    """The application name becomes the address and a code repository builds one application, so both must be unique."""
     errors = []
     for f in sorted(folder.glob("*/*.yaml")):
         if (f.parent.name, f.stem) == (order["team"], order["application"]):
             continue
         if f.stem == order["application"]:
             errors.append(f"- Application name: `{f.stem}` already belongs to `{f.parent.name}`. Choose another name")
-        if f"config_repo: {order['config_repo']}\n" in f.read_text(encoding="utf-8"):
-            errors.append(f"- Configuration repository: `{order['config_repo']}` already belongs to `{f.parent.name}/{f.stem}`. Every application has its own")
+        if f"code_repo: {order['code_repo']}\n" in f.read_text(encoding="utf-8"):
+            errors.append(f"- Code repository: `{order['code_repo']}` already belongs to `{f.parent.name}/{f.stem}`. Every application has its own")
     return errors
 
 
@@ -64,10 +64,12 @@ def parse(body):
     return order
 
 
-def render(o):
+def render(o, before=""):
+    """before: the current file. An older order keeps the configuration repository it already uses."""
+    old = re.search(r"^config_repo: .+\n", before, re.M)
     service, port = o["entry"].split(":")
     databases = ", ".join(f"{d}: {s}" for d, s in o["databases"])
-    return (f"config_repo: {o['config_repo']}\nenvironments: [{', '.join(o['environments'])}]\nsize: {o['size']}\n"
+    return (f"code_repo: {o['code_repo']}\n{old[0] if old else ''}environments: [{', '.join(o['environments'])}]\nsize: {o['size']}\n"
             f"entry: {{ service: {service}, port: {port} }}\ndatabases: {{{' ' + databases + ' ' if databases else ''}}}\n")
 
 
@@ -78,5 +80,5 @@ if __name__ == "__main__":
         sys.exit(str(e))
     path = pathlib.Path("orders", order["team"], f"{order['application']}.yaml")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render(order), encoding="utf-8", newline="\n")
+    path.write_text(render(order, path.read_text(encoding="utf-8") if path.exists() else ""), encoding="utf-8", newline="\n")
     print(path.as_posix())
