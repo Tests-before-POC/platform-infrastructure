@@ -35,12 +35,12 @@ module "postgres" {
   databases   = each.value.databases
 }
 
+# A team has one configuration repository with a folder per application. Older orders name their own repository.
 module "application" {
   source       = "./modules/application"
   for_each     = local.orders
   team         = each.value.team
   application  = each.value.application
-  # A team has one configuration repository with a folder per application. Older orders name their own repository.
   config_repo  = try(each.value.config_repo, "${each.value.team}-config")
   folder       = can(each.value.config_repo) ? "" : each.value.application
   environments = each.value.environments

@@ -94,7 +94,7 @@ You can do this while the order waits for approval.
 ## Later: UAT and PROD [Team]
 
 - [ ] UAT: create the branch `release/1.0` from `develop`. Merge the pull request that appears in `team-c-config`. The first time make the `notes-container-staging/...` packages public.
-- [ ] PROD, only if it was ordered: merge `release/1.0` into `main` with a **merge commit**, add the tag `v1.0.0`, approve the `prod` environment. The pull request in `team-c-config` needs the approval of an owner, then merge it. The first time make the `notes-container-prod/...` packages public.
+- [ ] PROD, only if it was ordered: merge `release/1.0` into `main` with a **merge commit**, add the tag `v1.0.0`, approve the `prod` environment. Then approve and merge the pull request in `team-c-config`. The first time make the `notes-container-prod/...` packages public.
 
 ## When something does not work
 
