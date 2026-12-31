@@ -4,11 +4,11 @@ import re
 import sys
 
 FIELDS = {
-    "team": ("Team", r"team-[a-z0-9]{1,10}"),
-    "application": ("Application name", r"[a-z][a-z0-9-]{1,18}[a-z0-9]"),
-    "config_repo": ("Configuration repository", r"[a-z0-9-]{3,50}"),
-    "size": ("Size", r"small|medium"),
-    "entry": ("Service open to users", r"[a-z][a-z0-9-]{1,40}:\d{2,5}"),
+    "team": ("Team", r"team-[a-z0-9]{1,10}", "team-a"),
+    "application": ("Application name", r"[a-z][a-z0-9-]{1,18}[a-z0-9]", "ideas"),
+    "config_repo": ("Configuration repository", r"[a-z0-9-]{3,50}", "demo-ideas-config"),
+    "size": ("Size", r"small|medium", "small"),
+    "entry": ("Service open to users", r"[a-z][a-z0-9-]{1,40}:\d{2,5}", "ui:8080"),
 }
 DATABASE = r"([a-z][a-z0-9]{1,20})=([a-z][a-z0-9-]{1,40})"
 
@@ -17,20 +17,23 @@ def parse(body):
     """GitHub writes a form as '### Label', an empty line and the answer."""
     parts = re.split(r"^### (.+)$", body.replace("\r", ""), flags=re.M)
     answers = {k.strip(): v.strip().replace("_No response_", "") for k, v in zip(parts[1::2], parts[2::2])}
-    order = {}
-    for key, (label, pattern) in FIELDS.items():
+    order, errors = {}, []
+    for key, (label, pattern, example) in FIELDS.items():
         order[key] = answers.get(label, "")
         if not re.fullmatch(pattern, order[key]):
-            raise ValueError(f"Field '{label}' is empty or has a wrong format")
+            errors.append(f"- {label}: expected something like `{example}`")
     order["environments"] = [e for e in ("test", "uat", "prod") if re.search(rf"- \[[xX]\] {e.upper()}\b", answers.get("Environments", ""))]
     if not order["environments"]:
-        raise ValueError("Choose at least one environment")
+        errors.append("- Environments: choose at least one")
     order["databases"] = []
     for line in filter(None, map(str.strip, answers.get("Databases", "").splitlines())):
         found = re.fullmatch(DATABASE, line)
         if not found:
-            raise ValueError("Write every database as name=service, one per line")
+            errors.append("- Databases: write each one in its own line, like `ideas=ideas-service`")
+            continue
         order["databases"].append(found.groups())
+    if errors:
+        raise ValueError("\n".join(errors))
     return order
 
 

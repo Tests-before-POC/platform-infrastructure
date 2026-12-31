@@ -51,6 +51,12 @@ class OrderTest(unittest.TestCase):
             with self.subTest(new), self.assertRaises(ValueError):
                 parse(BODY.replace(old, new).replace("[x]", "[ ]") if new == "[ ]" else BODY.replace(old, new))
 
+    def test_all_mistakes_are_listed_at_once(self):
+        with self.assertRaises(ValueError) as e:
+            parse(BODY.replace("ui:8080", "ui 8021").replace("ideas=ideas-service", "ideas"))
+        self.assertIn("ui:8080", str(e.exception))
+        self.assertIn("Databases", str(e.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
