@@ -1,0 +1,5 @@
+config_repo: demo-ideas-config
+environments: [test, uat]
+size: medium
+entry: { service: ui, port: 8080 }
+databases: { ideas: ideas-service, votes: votes-service }
