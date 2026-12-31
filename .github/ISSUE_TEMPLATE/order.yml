@@ -16,26 +16,36 @@ body:
         - team-c
     validations: { required: true }
   - type: input
-    attributes: { label: Application name, description: "Small letters, digits and dashes, 3-20 characters", placeholder: ideas }
+    attributes:
+      label: Application name
+      description: "One short name without spaces and without the team name. 3-20 small letters, digits or dashes. It becomes the address, for example notes gives notes-test.localhost. To change an existing order, write the same name again."
+      placeholder: "Example: notes"
     validations: { required: true }
   - type: checkboxes
     attributes:
       label: Environments
+      description: "Where the application will run. Start with TEST and UAT. PROD can be added later with a new order."
       options: [{ label: TEST }, { label: UAT }, { label: PROD }]
   - type: dropdown
     attributes:
       label: Size
-      description: "Limit for one environment. small: 1 GB, 5 pods. medium: 4 GB, 20 pods"
+      description: "Limit for one environment. small: 1 GB and 5 pods, for one simple service. medium: 4 GB and 20 pods, for Java with a database."
       options: [small, medium]
     validations: { required: true }
   - type: input
-    attributes: { label: Configuration repository, description: Name only, placeholder: demo-ideas-config }
+    attributes:
+      label: Configuration repository
+      description: "An application has two repositories: one with the code, and one that says which version runs where. Write the name of the second one. Only the name, ending with -config. It does not have to exist yet."
+      placeholder: "Example: demo-notes-config"
     validations: { required: true }
   - type: input
-    attributes: { label: Service open to users, description: "Service and port, the only entrance from outside", placeholder: "ui:8080" }
+    attributes:
+      label: Service open to users
+      description: "The part of the application that people open in the browser, usually the web page. Write its name, a colon and its port. All other services stay closed. Use the same name later in the code."
+      placeholder: "Example: web:8080"
     validations: { required: true }
   - type: textarea
     attributes:
       label: Databases
-      description: "PostgreSQL. One per line: database=service that may use it. Leave empty if not needed"
-      placeholder: ideas=ideas-service
+      description: "Leave empty if the application does not store data. Otherwise one line for each PostgreSQL database: name of the database, equals sign, name of the service that uses it. For example notes=notes-service means: the database notes, open only to notes-service."
+      placeholder: "Example: notes=notes-service"

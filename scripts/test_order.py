@@ -1,6 +1,7 @@
+import collections
 import unittest
 
-from order import parse, render
+from order import ORDERS, parse, render
 
 BODY = """### Team
 
@@ -46,7 +47,7 @@ class OrderTest(unittest.TestCase):
         self.assertIn("databases: {}\n", render(parse(body)))
 
     def test_wrong_answers_are_refused(self):
-        for old, new in (("team-b", "../../x"), ("team-b", "team-unknown"), ("medium", "huge"), ("ui:8080", "ui"), ("ideas=ideas-service", "a: b"),
+        for old, new in (("team-b", "../../x"), ("team-b", "team-unknown"), ("medium", "huge"), ("\nideas\n", "\nideas for team c\n"), ("demo-ideas-config", "demo-ideas-app"), ("votes=votes", "ideas=votes"), ("ui:8080", "ui"), ("ideas=ideas-service", "a: b"),
                          ("[X]", "[ ]"), ("\nideas\n", "\nideas\nsize: x\n")):
             with self.subTest(new), self.assertRaises(ValueError):
                 parse(BODY.replace(old, new).replace("[x]", "[ ]") if new == "[ ]" else BODY.replace(old, new))
@@ -54,8 +55,22 @@ class OrderTest(unittest.TestCase):
     def test_all_mistakes_are_listed_at_once(self):
         with self.assertRaises(ValueError) as e:
             parse(BODY.replace("ui:8080", "ui 8021").replace("ideas=ideas-service", "ideas"))
-        self.assertIn("ui:8080", str(e.exception))
+        self.assertIn("ui 8021", str(e.exception))
         self.assertIn("Databases", str(e.exception))
+
+    def test_message_repeats_the_answer_and_explains_the_rule(self):
+        with self.assertRaisesRegex(ValueError, "Application name: you wrote `ideas for team c`.*no spaces"):
+            parse(BODY.replace("\nideas\n", "\nideas for team c\n"))
+
+    def test_name_and_repository_of_another_team_are_refused(self):
+        with self.assertRaises(ValueError) as e:
+            parse(BODY.replace("team-b", "team-a"))
+        self.assertIn("`ideas` already belongs to `team-b`", str(e.exception))
+        self.assertIn("`demo-ideas-config` already belongs to `team-b/ideas`", str(e.exception))
+
+    def test_names_in_the_repository_are_unique(self):  # also covers files written by hand
+        names = collections.Counter(f.stem for f in ORDERS.glob("*/*.yaml"))
+        self.assertEqual([n for n, c in names.items() if c > 1], [])
 
 
 if __name__ == "__main__":

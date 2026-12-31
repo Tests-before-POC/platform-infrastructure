@@ -6,13 +6,33 @@ import sys
 from team import FORM, NAME, teams
 
 FIELDS = {
-    "team": ("Team", NAME, "team-a"),
-    "application": ("Application name", r"[a-z][a-z0-9-]{1,18}[a-z0-9]", "ideas"),
-    "config_repo": ("Configuration repository", r"[a-z0-9-]{3,50}", "demo-ideas-config"),
-    "size": ("Size", r"small|medium", "small"),
-    "entry": ("Service open to users", r"[a-z][a-z0-9-]{1,40}:\d{2,5}", "ui:8080"),
+    "team": ("Team", NAME, "choose a team from the list"),
+    "application": ("Application name", r"[a-z][a-z0-9-]{1,18}[a-z0-9]", "one short name, 3-20 small letters, digits or dashes, no spaces and no team name, like `notes`"),
+    "config_repo": ("Configuration repository", r"[a-z0-9-]{3,43}-config", "only the name, no address. It ends with `-config`, like `demo-notes-config`. It is not the repository with the code"),
+    "size": ("Size", r"small|medium", "choose `small` or `medium`"),
+    "entry": ("Service open to users", r"[a-z][a-z0-9-]{1,40}:\d{2,5}", "name of the service, colon, port, no spaces, like `web:8080`"),
 }
+ORDERS = FORM.parents[2] / "orders"
 DATABASE = r"([a-z][a-z0-9]{1,20})=([a-z][a-z0-9-]{1,40})"
+
+
+def quote(text):
+    """The answer of the author, safe to repeat in a comment."""
+    text = " ".join(text.replace("`", "'").split())
+    return f"you wrote `{text[:60]}`" if text else "this field is empty"
+
+
+def taken(order, folder=ORDERS):
+    """The application name becomes the address and the repository belongs to one application, so both must be unique."""
+    errors = []
+    for f in sorted(folder.glob("*/*.yaml")):
+        if (f.parent.name, f.stem) == (order["team"], order["application"]):
+            continue
+        if f.stem == order["application"]:
+            errors.append(f"- Application name: `{f.stem}` already belongs to `{f.parent.name}`. Choose another name")
+        if f"config_repo: {order['config_repo']}\n" in f.read_text(encoding="utf-8"):
+            errors.append(f"- Configuration repository: `{order['config_repo']}` already belongs to `{f.parent.name}/{f.stem}`. Every application has its own")
+    return errors
 
 
 def parse(body):
@@ -20,22 +40,25 @@ def parse(body):
     parts = re.split(r"^### (.+)$", body.replace("\r", ""), flags=re.M)
     answers = {k.strip(): v.strip().replace("_No response_", "") for k, v in zip(parts[1::2], parts[2::2])}
     order, errors = {}, []
-    for key, (label, pattern, example) in FIELDS.items():
+    for key, (label, pattern, rule) in FIELDS.items():
         order[key] = answers.get(label, "")
         if not re.fullmatch(pattern, order[key]):
-            errors.append(f"- {label}: expected something like `{example}`")
+            errors.append(f"- {label}: {quote(order[key])}. Expected: {rule}")
     if re.fullmatch(NAME, order["team"]) and order["team"] not in teams(FORM.read_text(encoding="utf-8")):
         errors.append(f"- Team: `{order['team']}` is not on the list yet. Request a new team first")
     order["environments"] = [e for e in ("test", "uat", "prod") if re.search(rf"- \[[xX]\] {e.upper()}\b", answers.get("Environments", ""))]
     if not order["environments"]:
         errors.append("- Environments: choose at least one")
+    errors += taken(order)
     order["databases"] = []
     for line in filter(None, map(str.strip, answers.get("Databases", "").splitlines())):
         found = re.fullmatch(DATABASE, line)
         if not found:
-            errors.append("- Databases: write each one in its own line, like `ideas=ideas-service`")
+            errors.append(f"- Databases: {quote(line)}. Expected: database, equals sign, service, no spaces, each in its own line, like `notes=notes-service`")
             continue
         order["databases"].append(found.groups())
+    if len({d for d, _ in order["databases"]}) < len(order["databases"]):
+        errors.append("- Databases: every database name can appear only once")
     if errors:
         raise ValueError("\n".join(errors))
     return order
