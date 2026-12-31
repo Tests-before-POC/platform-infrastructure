@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Checklist before you order
+    url: https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md
+    about: What to prepare, and what happens after you send the form.

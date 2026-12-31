@@ -5,9 +5,14 @@ labels: [order]
 body:
   - type: markdown
     attributes:
-      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created. New team? See [how to add a team](https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md).
-  - type: input
-    attributes: { label: Team, description: "A new team writes a new name here, for example team-c. It does not have to be registered before", placeholder: team-c }
+      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created. First time here? See the [checklist](https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md). **Your team is not on the list below? [Request a new team](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=new-team.yml).**
+  - type: dropdown
+    attributes:
+      label: Team
+      description: Not on the list? Use the link above to request a new team
+      options: # one per line, scripts/team.py adds new ones
+        - team-a
+        - team-b
     validations: { required: true }
   - type: input
     attributes: { label: Application name, description: "Small letters, digits and dashes, 3-20 characters", placeholder: ideas }

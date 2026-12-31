@@ -1,9 +1,27 @@
-# How to add a new team
+# Checklist: before you order infrastructure
 
-**There is no separate registration. A team is added by its first order for infrastructure.**
-Fill in the form with a new team name, and after approval the team has its environments.
+Go through this list before you send the form. The example is team `team-c` with the application `notes`.
 
-The whole way has five steps. The example is team `team-c` with the application `notes`.
+- [ ] You have write access to this repository. Without it the form does nothing.
+- [ ] **Your team is on the list** in the [order form](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml). If not:
+  1. Send [Request a new team](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=new-team.yml) with the name and purpose.
+  2. The platform team approves and merges the pull request that appears.
+  3. The name is on the list. Now you can order.
+- [ ] You know what to enter in every field:
+
+| Field | Example | Meaning |
+|---|---|---|
+| Team | `team-c` | Choose it from the list |
+| Application name | `notes` | 3-20 characters: small letters, digits, dashes |
+| Environments | TEST, UAT | PROD can be added later |
+| Size | `medium` | Limit for one environment. `small`: 1 GB and 5 pods, `medium`: 4 GB and 20 pods. With a Java service and a database choose `medium` |
+| Configuration repository | `demo-notes-config` | Only the name. It will be created in step 4 |
+| Service open to users | `web:8080` | The one service people open in the browser, and its port |
+| Databases | `notes=notes-service` | Database = service that uses it, each in its own line. Empty when not needed |
+
+- [ ] Ready? Open **[New order](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml)**.
+
+# What happens next
 
 | Step | Who | Where | Result |
 |---|---|---|---|
@@ -15,19 +33,7 @@ The whole way has five steps. The example is team `team-c` with the application 
 
 ## 1. Fill in the form [Team]
 
-- [ ] Open [New order](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml). You need write access to this repository.
-- [ ] Fill in the fields. You can copy this example and change the names:
-
-  | Field | Example | Meaning |
-  |---|---|---|
-  | Team | `team-c` | `team-` and up to 10 small letters or digits |
-  | Application name | `notes` | 3-20 characters: small letters, digits, dashes |
-  | Environments | TEST, UAT | PROD can be added later |
-  | Size | `medium` | Limit for one environment. `small`: 1 GB and 5 pods, `medium`: 4 GB and 20 pods. With a Java service and a database choose `medium` |
-  | Configuration repository | `demo-notes-config` | Only the name. It will be created in step 4 |
-  | Service open to users | `web:8080` | The one service people open in the browser, and its port |
-  | Databases | `notes=notes-service` | Database = service that uses it, each in its own line. Empty when not needed |
-
+- [ ] Fill in [New order](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml) with the values from the checklist.
 - [ ] Click **Create**. After about a minute a comment appears under the order:
   - a link to a pull request: the form is correct, go on
   - "Not ready yet": edit the same order and correct the listed fields
@@ -94,7 +100,8 @@ You can do this while the order waits for approval.
 
 | What you see | What to do |
 |---|---|
-| No comment under the order after a few minutes | The title has to start with `Order` and the author needs write access. See the `order` run in **Actions** |
+| My team is not on the list | Send [Request a new team](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=new-team.yml) and wait for the merge |
+| No comment under the form after a few minutes | The title has to start with `Order` or `New team` and the author needs write access. See the `order` run in **Actions** |
 | "Not ready yet" under the order | Correct the listed fields by editing the issue |
 | Error 502 | The environment has no application yet, or the service does not listen on 8080 |
 | Error 404 | This address was not ordered |

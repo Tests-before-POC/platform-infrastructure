@@ -2,11 +2,17 @@
 
 Orders for infrastructure and the Terraform modules that fulfil them. Owned by the platform team.
 
-**New team? See [how to add a team](docs/new-team-checklist.md).**
+| I want to | Open |
+|---|---|
+| Check what to prepare | [Checklist before you order](docs/new-team-checklist.md) |
+| Order infrastructure or change it | [New order](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml) |
+| Add my team to the list | [Request a new team](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=new-team.yml) |
+
+All forms: [New issue](https://github.com/Tests-before-POC/platform-infrastructure/issues/new/choose).
 
 ## How a team orders
 
-1. **Issues → New issue → Order infrastructure.** Fill in the form.
+1. [New issue](https://github.com/Tests-before-POC/platform-infrastructure/issues/new/choose) → **Order infrastructure**. Choose the team from the list and fill in the form. A team that is not on the list first sends **Request a new team**.
 2. A bot opens a pull request with `orders/<team>/<application>.yaml`.
 3. `check` tests the rules and builds the infrastructure on a trial cluster.
 4. The platform team approves and merges.
