@@ -13,8 +13,10 @@ concurrency:
 
 jobs:
   pull-request:
-    # The fields decide which form it is. Anybody can change the title, so it does not matter.
-    if: contains(github.event.issue.body, '### Application name') || contains(github.event.issue.body, '### Team name')
+    # The fields decide which form it is. The title does not matter, so a change of the title alone is ignored.
+    if: >-
+      (contains(github.event.issue.body, '### Application name') || contains(github.event.issue.body, '### Team name'))
+      && (github.event.action == 'opened' || github.event.changes.body)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -42,9 +44,21 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
           KIND: ${{ contains(github.event.issue.body, '### Team name') && 'team' || 'order' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           say() { GH_TOKEN=$ISSUE_TOKEN gh issue comment "$NUMBER" --body "$1"; }
-          RESULT=$(python "scripts/$KIND.py" <<< "$BODY" 2> error.txt) || { say "Not ready yet. Edit the form (three dots, Edit) and correct:"$'\n\n'"$(cat error.txt)"; exit 1; }
+          title() { GH_TOKEN=$ISSUE_TOKEN gh issue edit "$NUMBER" --title "$1" > /dev/null; }
+          CODE=0; RESULT=$(GH_TOKEN=$ISSUE_TOKEN python "scripts/$KIND.py" <<< "$BODY" 2> error.txt) || CODE=$?
+          case $CODE in
+            0) ;;
+            3) # A mistake in the form is not a failure of the pipeline, so the run stays green.
+              if [ "$KIND" = team ]; then title "New team: needs correction"; else title "Order: needs correction"; fi
+              say "Not ready yet, nothing was ordered. Correct the fields below: three dots at the top of this issue, **Edit**, change the text, save. The check then starts again by itself."$'\n\n'"$(cat error.txt)"
+              exit 0 ;;
+            *) cat error.txt
+              say "Something went wrong on the side of the platform, not in your form. The platform team can see it in [this run]($RUN)."
+              exit 1 ;;
+          esac
           rm error.txt; BRANCH="$KIND/$NUMBER"
           if [ "$KIND" = team ]; then
             TITLE="New team: $RESULT"; git add .github/ISSUE_TEMPLATE/order.yml
@@ -54,7 +68,7 @@ jobs:
             NAME=${RESULT#orders/}; TITLE="Order: ${NAME%.yaml}"; git add "$RESULT"
             ABOUT="The \`check\` job shows the plan and builds this infrastructure on a trial cluster."; NEXT=""
           fi
-          GH_TOKEN=$ISSUE_TOKEN gh issue edit "$NUMBER" --title "$TITLE" > /dev/null
+          title "$TITLE"
           if git diff --cached --quiet; then say "Nothing to change, this is already in place. $NEXT"; exit 0; fi
           git config user.name "platform-bot"; git config user.email "platform-bot@users.noreply.github.com"
           git switch -qc "$BRANCH"; git commit -qm "$TITLE (#$NUMBER)"; git push -q --force origin "$BRANCH"

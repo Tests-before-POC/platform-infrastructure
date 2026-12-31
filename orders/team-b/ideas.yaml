@@ -1,3 +1,4 @@
+code_repo: demo-ideas-app
 config_repo: demo-ideas-config
 environments: [test, uat]
 size: medium

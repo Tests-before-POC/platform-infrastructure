@@ -30,7 +30,20 @@ GitHub has no access to the cluster: the agent pulls. That is why this repositor
 | `application` | Argo CD project that limits the team to its own repository and namespaces |
 | `gateway` | One shared entrance for all applications |
 
-Argo CD expects this in the configuration repository of the team: `chart/`, `base/values.yaml`, `envs/<env>/values.yaml` and `envs/<env>/image.yaml`. An environment stays empty until the first promotion creates `image.yaml`.
+Every team has one configuration repository, `<team>-config`, with a folder for each application. Argo CD reads from it `chart/` and, for each application, `base/values.yaml`, `envs/<env>/values.yaml` and `envs/<env>/image.yaml`. An environment stays empty until the first promotion creates `image.yaml`. Older orders name their own repository in `config_repo`.
+
+## Audit and failures
+
+| Question | Answer |
+|---|---|
+| Who asked for it, who approved it | The issue, the pull request and its review. An approval is always given with **Review changes**, a merge alone leaves no approval |
+| Which version ran when | History of `<application>/envs/<env>/image.yaml`, with the commit and the digest of the signed image |
+| Who may release to PROD | First a reviewer of the `prod` environment in the code repository, without whom the image never reaches the PROD registry. Then the GitHub team `platform-owners`, who must approve the pull request in the configuration repository |
+| Who may change the rules | Changes to `chart/`, the checks and `platform.json` also need `platform-owners`. Nobody can approve their own pull request. An administrator can skip an approval, and the history of the ruleset shows it |
+| GitHub does not work | Running applications stay. Nothing new can be deployed until it is back |
+| A version file is deleted by mistake | The running application stays, only updates stop |
+| One application has a broken configuration | Other applications of the team can still be changed |
+| The cluster is lost | Infrastructure and applications come back from Git. **Data and passwords do not**, there is no backup yet |
 
 ## Removing
 

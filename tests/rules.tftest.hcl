@@ -53,6 +53,35 @@ run "repository_outside_the_organisation" {
   expect_failures = [var.config_repo]
 }
 
+run "team_repository_with_a_folder" {
+  command = plan
+  module { source = "./modules/application" }
+  variables {
+    environments = ["test"]
+    config_repo  = "team-c-config"
+    folder       = "notes"
+  }
+  assert {
+    condition     = kubernetes_manifest.applications.manifest.spec.generators[0].git.files[0].path == "notes/envs/test/image.yaml"
+    error_message = "Argo CD has to read only the folder of this application."
+  }
+  assert {
+    condition     = kubernetes_manifest.applications.manifest.spec.syncPolicy.preserveResourcesOnDeletion
+    error_message = "A deleted file must not delete a running application."
+  }
+}
+
+run "folder_outside_the_application" {
+  command = plan
+  module { source = "./modules/application" }
+  variables {
+    environments = ["test"]
+    config_repo  = "team-c-config"
+    folder       = "../other"
+  }
+  expect_failures = [var.folder]
+}
+
 run "database_name_with_sql" {
   command = plan
   module { source = "./modules/postgres" }

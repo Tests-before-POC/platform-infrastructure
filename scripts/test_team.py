@@ -19,10 +19,10 @@ class TeamTest(unittest.TestCase):
         self.assertEqual(requested("### Team name\r\n\r\nteam-c\r\n\r\n### Purpose\r\n\r\nNotes"), "team-c")
         for bad in ("Team C", "team-", "team-c\n        - x: y", "_No response_", "../x"):
             with self.subTest(bad):
-                if bad.startswith("team-c"):
-                    self.assertEqual(requested(f"### Team name\n\n{bad}"), "team-c")  # only the first line counts
-                else:
-                    self.assertRaises(ValueError, requested, f"### Team name\n\n{bad}\n")
+                self.assertRaises(ValueError, requested, f"### Team name\n\n{bad}\n")
+
+    def test_label_inside_another_answer_changes_nothing(self):
+        self.assertEqual(requested("### Team name\n\nteam-c\n\n### Purpose\n\n### Team name\n\nteam-x\n"), "team-c")
 
     def test_every_team_with_an_order_is_on_the_list(self):
         folders = {p.name for p in pathlib.Path(FORM.parents[2], "orders").iterdir() if p.is_dir()}
