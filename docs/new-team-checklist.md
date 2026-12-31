@@ -101,7 +101,7 @@ You can do this while the order waits for approval.
 | What you see | What to do |
 |---|---|
 | My team is not on the list | Send [Request a new team](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=new-team.yml) and wait for the merge |
-| No comment under the form after a few minutes | The title has to start with `Order` or `New team` and the author needs write access. See the `order` run in **Actions** |
+| No comment under the form after a few minutes | The author needs write access. See the `order` run in **Actions** |
 | "Not ready yet" under the order | Correct the listed fields by editing the issue |
 | Error 502 | The environment has no application yet, or the service does not listen on 8080 |
 | Error 404 | This address was not ordered |
