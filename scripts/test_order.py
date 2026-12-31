@@ -1,7 +1,8 @@
 import collections
+import os
 import unittest
 
-from order import ORDERS, parse, render
+from order import ORDERS, parse, render, repository_exists
 
 BODY = """### Team
 
@@ -71,6 +72,19 @@ class OrderTest(unittest.TestCase):
     def test_older_order_keeps_its_configuration_repository(self):
         text = render(parse(BODY), "config_repo: demo-ideas-config\nenvironments: [test]\n")
         self.assertTrue(text.startswith("code_repo: demo-ideas-app\nconfig_repo: demo-ideas-config\nenvironments: [test, uat]\n"))
+
+    def test_code_repository_has_to_exist(self):
+        with self.assertRaisesRegex(ValueError, "`demo-ideas-app` does not exist in this organisation"):
+            parse(BODY, lambda name: False)
+
+    @unittest.skipUnless(os.environ.get("GH_TOKEN"), "asks GitHub, so it runs only in the pipeline")
+    def test_github_knows_which_repositories_exist(self):
+        self.assertTrue(repository_exists("platform-workflows"))
+        self.assertFalse(repository_exists("no-such-repository"))
+
+    def test_issue_written_with_an_older_form(self):
+        with self.assertRaisesRegex(ValueError, "Code repository: your issue does not have this field"):
+            parse(BODY.replace("### Code repository", "### Configuration repository"))
 
     def test_names_in_the_repository_are_unique(self):  # also covers files written by hand
         names = collections.Counter(f.stem for f in ORDERS.glob("*/*.yaml"))

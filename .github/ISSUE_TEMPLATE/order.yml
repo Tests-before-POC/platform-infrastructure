@@ -35,7 +35,7 @@ body:
   - type: input
     attributes:
       label: Code repository
-      description: "The repository with the source code of this application. Only the name, without the address. It has to belong to this organisation and may still be empty."
+      description: "The repository with the source code of this application. Only the name, without the address. It has to exist in this organisation, but may still be empty."
       placeholder: "Example: demo-notes-app"
     validations: { required: true }
   - type: input

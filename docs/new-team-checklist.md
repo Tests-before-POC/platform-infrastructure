@@ -16,7 +16,7 @@ Go through this list before you send the form. The example is team `team-c` with
 | Application name | `notes` | One short name, 3-20 small letters, digits or dashes, no spaces. It becomes the address, so no other team may use it |
 | Environments | TEST, UAT | PROD can be added later |
 | Size | `medium` | Limit for one environment. `small`: 1 GB and 5 pods, `medium`: 4 GB and 20 pods. With a Java service and a database choose `medium` |
-| Code repository | `demo-notes-app` | The repository with the source code, only the name. It may still be empty |
+| Code repository | `demo-notes-app` | The repository with the source code, only the name. It has to exist, but may still be empty |
 | Service open to users | `web:8080` | The one service people open in the browser, and its port |
 | Databases | `notes=notes-service` | Database = service that uses it, each in its own line. Empty when not needed |
 
@@ -37,7 +37,7 @@ Go through this list before you send the form. The example is team `team-c` with
 - [ ] Fill in [New order](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml) with the values from the checklist.
 - [ ] Click **Create**. After about a minute a comment appears under the order:
   - a link to a pull request: the form is correct, go on
-  - "Not ready yet": edit the same order and correct the listed fields
+  - "Not ready yet": the title changes to `Order: needs correction`. Edit the same order and correct the listed fields
 
 ## 2. Approve [Platform]
 

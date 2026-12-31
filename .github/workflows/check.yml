@@ -25,6 +25,7 @@ jobs:
       - run: tflint --recursive
       - run: terraform test
       - run: python -m unittest discover -s scripts
+        env: { GH_TOKEN: "${{ github.token }}" }
       - run: pip install --quiet checkov==3.4.20
       - run: checkov -d . --framework terraform --quiet --compact
 
