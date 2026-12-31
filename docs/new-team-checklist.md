@@ -1,74 +1,94 @@
-# Checklist for a new team
+# How to add a new team
 
-From nothing to an application running on TEST. The example is team `team-c` with the application `notes`.
-**[Team]** is your step, **[Platform]** is done by the platform team at your request.
+**There is no separate registration. A team is added by its first order for infrastructure.**
+Fill in the form with a new team name, and after approval the team has its environments.
 
-## 1. Before you order
+The whole way has five steps. The example is team `team-c` with the application `notes`.
 
-- [ ] **[Team]** Agree on these values. They are used in several places and have to be the same everywhere.
+| Step | Who | Where | Result |
+|---|---|---|---|
+| 1. Fill in the form | Team | [New order](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml) | A pull request appears by itself |
+| 2. Approve | Platform | [Pull requests](https://github.com/Tests-before-POC/platform-infrastructure/pulls) | TEST and UAT exist, still empty |
+| 3. Prepare the application | Team | Your computer | Code that follows the standard |
+| 4. Create the repositories | Platform | `platform-service-template` | Two repositories with a ready pipeline |
+| 5. Send the code | Team | The new code repository | The application runs on TEST |
 
-  | Value | Example | Rule |
+## 1. Fill in the form [Team]
+
+- [ ] Open [New order](https://github.com/Tests-before-POC/platform-infrastructure/issues/new?template=order.yml). You need write access to this repository.
+- [ ] Fill in the fields. You can copy this example and change the names:
+
+  | Field | Example | Meaning |
   |---|---|---|
   | Team | `team-c` | `team-` and up to 10 small letters or digits |
   | Application name | `notes` | 3-20 characters: small letters, digits, dashes |
-  | Code repository | `demo-notes-app` | does not exist yet |
-  | Configuration repository | `demo-notes-config` | does not exist yet |
-  | Service open to users | `web:8080` | one service, the only entrance from outside |
-  | Databases | `notes=notes-service` | database = service that uses it, up to 5 |
+  | Environments | TEST, UAT | PROD can be added later |
+  | Size | `medium` | Limit for one environment. `small`: 1 GB and 5 pods, `medium`: 4 GB and 20 pods. With a Java service and a database choose `medium` |
+  | Configuration repository | `demo-notes-config` | Only the name. It will be created in step 4 |
+  | Service open to users | `web:8080` | The one service people open in the browser, and its port |
+  | Databases | `notes=notes-service` | Database = service that uses it, each in its own line. Empty when not needed |
 
-- [ ] **[Team]** Choose the size. Add up the memory of all pods, 256 MB for PostgreSQL, and the biggest pod once more, because a new version starts before the old one stops.
+- [ ] Click **Create**. After about a minute a comment appears under the order:
+  - a link to a pull request: the form is correct, go on
+  - "Not ready yet": edit the same order and correct the listed fields
 
-  | Size | Limit for one environment |
-  |---|---|
-  | `small` | 1 GB, 5 pods |
-  | `medium` | 4 GB, 20 pods |
+## 2. Approve [Platform]
 
-  Example: `web` 128 MB + `notes-service` 384 MB + PostgreSQL 256 MB + 384 MB for the update = 1152 MB, so `medium`.
+- [ ] Open the pull request from the comment and wait until `gate` is green, about 3 minutes.
+- [ ] **Files changed**: is this the right team, application and size?
+- [ ] **Review changes → Approve → Submit review**, then **Squash and merge** in the **Conversation** tab.
+- [ ] After about 5 minutes open `http://notes-test.localhost:8090` on the computer with the cluster. **Error 502 is the correct result here**: the place is ready and waits for the application. Error 404 means it is not ready yet.
 
-- [ ] **[Platform]** Add the team to the list in [`order.yml`](../.github/ISSUE_TEMPLATE/order.yml) and give its members write access to this repository.
+## 3. Prepare the application [Team]
 
-## 2. Order the infrastructure
+You can do this while the order waits for approval.
 
-- [ ] **[Team]** Fill in [Order infrastructure](https://github.com/Tests-before-POC/platform-infrastructure/issues/new/choose). Write every database in its own line.
-- [ ] **[Team]** Read the comment under your issue. Either it lists what to correct (edit the issue, do not open a new one), or it links to a pull request.
-- [ ] **[Platform]** Check the pull request: the `gate` check is green and the file in `orders/` is what the team needs. Then **Files changed → Review changes → Approve**, and merge.
-- [ ] **[Platform]** About 5 minutes later confirm that the environments exist: `bash platform.sh status` on the computer with the cluster.
-
-`http://notes-test.localhost:8090` now answers with error 502. That is correct: the place is ready, the application is not there yet.
-
-## 3. Prepare the application
-
-You can do this while the order is waiting.
-
-- [ ] **[Team]** Every service follows the standard:
+- [ ] Every service follows the standard:
   - [ ] listens on port 8080
   - [ ] answers on a health address (Java: `/actuator/health/liveness` and `/actuator/health/readiness`)
   - [ ] runs as user 65532, never as root
   - [ ] writes files only to `/tmp`
   - [ ] has its own folder with a `Dockerfile`
   - [ ] has automatic tests: `mvn verify` that creates `target/app.jar`, or `node --test`
-- [ ] **[Team]** A service with a database reads the address from `DB_HOST` and the password from `DB_PASSWORD`. The user name is the same as the database name. Never write a password in the code or in Git.
-- [ ] **[Team]** Describe the services for the platform team, using [`ideas.json`](https://github.com/Tests-before-POC/platform-service-template/blob/main/applications/ideas.json) as the example.
+- [ ] A service with a database reads the address from `DB_HOST` and the password from `DB_PASSWORD`. The user name is the same as the database name. Never write a password in the code or in Git.
+- [ ] Describe the services for the platform team, using [`ideas.json`](https://github.com/Tests-before-POC/platform-service-template/blob/main/applications/ideas.json) as the example.
 
-## 4. Create the repositories
+## 4. Create the repositories [Platform]
 
-- [ ] **[Platform]** Add the description as `applications/notes.json` in [`platform-service-template`](https://github.com/Tests-before-POC/platform-service-template) and run `python create.py applications/notes.json --publish`. It creates both repositories with the pipeline, Dependabot and branch rules. The first `ci` run is red, because there is no code yet.
-- [ ] **[Platform]** Give the `tbp-promoter-01` app access to `demo-notes-config`.
-- [ ] **[Platform]** Store the key of that app as the secret `PROMOTER_PRIVATE_KEY` in `demo-notes-app`.
-- [ ] **[Platform]** Give the team write access to both repositories.
+- [ ] In your local folder `platform-service-template` create `applications/notes.json` from the description you got in step 3:
 
-## 5. First version on TEST
+  ```json
+  {
+    "team": "team-c",
+    "application": "notes",
+    "repository": "demo-notes-app",
+    "configuration": "demo-notes-config",
+    "images": "notes-container",
+    "services": [
+      { "name": "web", "path": "web", "type": "node", "memory": "128Mi", "live": "/healthz", "ready": "/healthz",
+        "env": { "NOTES_URL": "http://notes-service:8080" } },
+      { "name": "notes-service", "path": "notes-service", "type": "java", "database": "notes" }
+    ]
+  }
+  ```
+- [ ] Run `python create.py applications/notes.json --publish` there. It creates both repositories with the pipeline, Dependabot and branch rules. The first `ci` run is red, because there is no code yet.
+- [ ] Send `applications/notes.json` to `platform-service-template` through a pull request.
+- [ ] Give the `tbp-promoter-01` app access to `demo-notes-config`.
+- [ ] Store the key of that app as the secret `PROMOTER_PRIVATE_KEY` in `demo-notes-app`.
+- [ ] Give the team write access to both repositories.
 
-- [ ] **[Team]** Put the code on a branch `feature/NOTES-1-first-version` and open a pull request to `develop`. The title needs a work item key, for example `NOTES-1 First version`.
-- [ ] **[Team]** Wait for `ci / gate`. The run page shows the result of every test. A serious CodeQL finding or a new library with a serious vulnerability blocks the merge.
-- [ ] **[Team]** Merge. The pipeline builds and signs the images.
-- [ ] **[Team]** The first time only: the new images are private, so `check / validate` in `demo-notes-config` fails. Make every `notes-container-dev/...` package public (organisation → **Packages** → package → **Package settings → Change visibility**), then run the failed check again.
-- [ ] **[Team]** Open `http://notes-test.localhost:8090`. The new version appears up to 3 minutes after the pull request in `demo-notes-config` merges itself.
+## 5. Send the code [Team]
 
-## 6. UAT and PROD
+- [ ] Put the code on a branch `feature/NOTES-1-first-version` and open a pull request to `develop`. The title needs a work item key, for example `NOTES-1 First version`.
+- [ ] Wait for `ci / gate`. The run page shows the result of every test. A serious CodeQL finding or a new library with a serious vulnerability blocks the merge.
+- [ ] Merge. The pipeline builds and signs the images.
+- [ ] The first time only: the new images are private, so `check / validate` in `demo-notes-config` fails. Make every `notes-container-dev/...` package public (organisation → **Packages** → package → **Package settings → Change visibility**), then run the failed check again.
+- [ ] Open `http://notes-test.localhost:8090`. The new version appears up to 3 minutes after the pull request in `demo-notes-config` merges itself.
 
-- [ ] **[Team]** UAT: create the branch `release/1.0` from `develop`. Merge the pull request that appears in `demo-notes-config`. The first time make the `notes-container-staging/...` packages public.
-- [ ] **[Team]** PROD, only if it was ordered: merge `release/1.0` into `main` with a **merge commit**, add the tag `v1.0.0`, approve the `prod` environment and merge the pull request in `demo-notes-config`. The first time make the `notes-container-prod/...` packages public.
+## Later: UAT and PROD [Team]
+
+- [ ] UAT: create the branch `release/1.0` from `develop`. Merge the pull request that appears in `demo-notes-config`. The first time make the `notes-container-staging/...` packages public.
+- [ ] PROD, only if it was ordered: merge `release/1.0` into `main` with a **merge commit**, add the tag `v1.0.0`, approve the `prod` environment and merge the pull request in `demo-notes-config`. The first time make the `notes-container-prod/...` packages public.
 
 ## When something does not work
 

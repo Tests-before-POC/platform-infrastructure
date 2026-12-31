@@ -43,10 +43,11 @@ jobs:
           say() { GH_TOKEN=$ISSUE_TOKEN gh issue comment "$NUMBER" --body "$1"; }
           FILE=$(python scripts/order.py <<< "$BODY" 2> error.txt) || { say "Not ready yet. Edit the form (three dots, Edit) and correct:"$'\n\n'"$(cat error.txt)"; exit 1; }
           rm error.txt; BRANCH="order/$NUMBER"; NAME=${FILE#orders/}; NAME=${NAME%.yaml}
+          NEW=""; git ls-files --error-unmatch "$(dirname "$FILE")" > /dev/null 2>&1 || NEW=" (new team)"
           git add "$FILE"
           if git diff --cached --quiet; then say "\`$NAME\` already has exactly this infrastructure."; exit 0; fi
           git config user.name "platform-bot"; git config user.email "platform-bot@users.noreply.github.com"
           git switch -qc "$BRANCH"; git commit -qm "Order $NAME (#$NUMBER)"; git push -q --force origin "$BRANCH"
           URL=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')
-          [ -n "$URL" ] || URL=$(gh pr create --base main --head "$BRANCH" --title "Order: $NAME" --body "Closes #$NUMBER. The \`check\` job shows the plan and builds this infrastructure on a trial cluster.")
+          [ -n "$URL" ] || URL=$(gh pr create --base main --head "$BRANCH" --title "Order: $NAME$NEW" --body "Closes #$NUMBER. The \`check\` job shows the plan and builds this infrastructure on a trial cluster.")
           say "Waiting for the platform team: $URL"

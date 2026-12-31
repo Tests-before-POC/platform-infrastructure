@@ -2,7 +2,7 @@
 
 Orders for infrastructure and the Terraform modules that fulfil them. Owned by the platform team.
 
-**New team? Start with the [checklist](docs/new-team-checklist.md).**
+**New team? See [how to add a team](docs/new-team-checklist.md).**
 
 ## How a team orders
 
