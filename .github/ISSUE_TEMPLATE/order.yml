@@ -5,9 +5,9 @@ labels: [order]
 body:
   - type: markdown
     attributes:
-      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created. New team? Read the [checklist](https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md) first.
-  - type: dropdown
-    attributes: { label: Team, options: [team-a, team-b] }
+      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created. New team? See [how to add a team](https://github.com/Tests-before-POC/platform-infrastructure/blob/main/docs/new-team-checklist.md).
+  - type: input
+    attributes: { label: Team, description: "A new team writes a new name here, for example team-c. It does not have to be registered before", placeholder: team-c }
     validations: { required: true }
   - type: input
     attributes: { label: Application name, description: "Small letters, digits and dashes, 3-20 characters", placeholder: ideas }
