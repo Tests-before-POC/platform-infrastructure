@@ -78,7 +78,7 @@ You can do this while the order waits for approval.
   }
   ```
 - [ ] The first application of the team only: `python create.py team-c --publish` creates `team-c-config`. Give the `tbp-promoter-01` app access to it.
-- [ ] `python create.py applications/notes.json --publish` fills the empty code repository (pipeline, Dependabot, branch rules) and opens a pull request with the folder `notes` in `team-c-config`. Merge it. The first `ci` run is red, because there is no code yet.
+- [ ] `python create.py applications/notes.json --publish` fills the empty code repository (pipeline, Dependabot, branch rules) and opens a pull request with the folder `notes` in `team-c-config`. Another member of `platform-owners` approves it, then merge it.
 - [ ] Send `applications/notes.json` to `platform-service-template` through a pull request.
 - [ ] Store the key of the app as the secret `PROMOTER_PRIVATE_KEY` in `demo-notes-app`.
 - [ ] Give the team write access to both repositories.
@@ -94,7 +94,7 @@ You can do this while the order waits for approval.
 ## Later: UAT and PROD [Team]
 
 - [ ] UAT: create the branch `release/1.0` from `develop`. Merge the pull request that appears in `team-c-config`. The first time make the `notes-container-staging/...` packages public.
-- [ ] PROD, only if it was ordered: merge `release/1.0` into `main` with a **merge commit**, add the tag `v1.0.0`, approve the `prod` environment. Then approve and merge the pull request in `team-c-config`. The first time make the `notes-container-prod/...` packages public.
+- [ ] PROD, only if it was ordered: merge `release/1.0` into `main` with a **merge commit**, add the tag `v1.0.0`, approve the `prod` environment. Then a member of `platform-owners` approves the pull request in `team-c-config`, and you merge it. The first time make the `notes-container-prod/...` packages public.
 
 ## When something does not work
 

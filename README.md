@@ -38,7 +38,8 @@ Every team has one configuration repository, `<team>-config`, with a folder for 
 |---|---|
 | Who asked for it, who approved it | The issue, the pull request and its review. An approval is always given with **Review changes**, a merge alone leaves no approval |
 | Which version ran when | History of `<application>/envs/<env>/image.yaml`, with the commit and the digest of the signed image |
-| Who may release to PROD | A reviewer of the `prod` environment in the code repository. Without that approval the image never reaches the PROD registry. A second, independent approval in the configuration repository is not enforced yet |
+| Who may release to PROD | First a reviewer of the `prod` environment in the code repository, without whom the image never reaches the PROD registry. Then the GitHub team `platform-owners`, who must approve the pull request in the configuration repository |
+| Who may change the rules | Changes to `chart/`, the checks and `platform.json` also need `platform-owners`. Nobody can approve their own pull request. An administrator can skip an approval, and the history of the ruleset shows it |
 | GitHub does not work | Running applications stay. Nothing new can be deployed until it is back |
 | A version file is deleted by mistake | The running application stays, only updates stop |
 | One application has a broken configuration | Other applications of the team can still be changed |
