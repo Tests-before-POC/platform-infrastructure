@@ -13,11 +13,19 @@ concurrency:
 
 jobs:
   pull-request:
-    # The repository is public, so forms from outside the organisation are ignored.
-    if: contains(github.event.issue.labels.*.name, 'order') && contains(fromJSON('["OWNER", "MEMBER"]'), github.event.issue.author_association)
+    if: startsWith(github.event.issue.title, 'Order')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The repository is public. The event itself does not reveal hidden organisation members, so GitHub is asked directly.
+      - name: Only people with write access may order
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          WHO: ${{ github.event.sender.login }}
+        run: |
+          ROLE=$(gh api "repos/$REPO/collaborators/$WHO/permission" --jq .permission)
+          case "$ROLE" in admin|write) ;; *) echo "::error::$WHO has only '$ROLE' access"; exit 1 ;; esac
       - id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
@@ -33,7 +41,7 @@ jobs:
           NUMBER: ${{ github.event.issue.number }}
         run: |
           say() { GH_TOKEN=$ISSUE_TOKEN gh issue comment "$NUMBER" --body "$1"; }
-          FILE=$(python scripts/order.py <<< "$BODY" 2> error.txt) || { say "The order was not accepted: $(cat error.txt). Edit the form to try again."; exit 1; }
+          FILE=$(python scripts/order.py <<< "$BODY" 2> error.txt) || { say "Not ready yet. Edit the form (three dots, Edit) and correct:"$'\n\n'"$(cat error.txt)"; exit 1; }
           rm error.txt; BRANCH="order/$NUMBER"; NAME=${FILE#orders/}; NAME=${NAME%.yaml}
           git add "$FILE"
           if git diff --cached --quiet; then say "\`$NAME\` already has exactly this infrastructure."; exit 0; fi
