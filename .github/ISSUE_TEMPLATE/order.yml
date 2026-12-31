@@ -1,0 +1,35 @@
+name: Order infrastructure
+description: Environments, limits, address and database for one application. The same form changes an existing order.
+title: "Order: "
+labels: [order]
+body:
+  - type: markdown
+    attributes:
+      value: The form becomes a pull request. The platform team approves it, then the infrastructure is created.
+  - type: dropdown
+    attributes: { label: Team, options: [team-a, team-b] }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Application name, description: "Small letters, digits and dashes, 3-20 characters", placeholder: ideas }
+    validations: { required: true }
+  - type: checkboxes
+    attributes:
+      label: Environments
+      options: [{ label: TEST }, { label: UAT }, { label: PROD }]
+  - type: dropdown
+    attributes:
+      label: Size
+      description: "Limit for one environment. small: 1 GB, 5 pods. medium: 4 GB, 20 pods"
+      options: [small, medium]
+    validations: { required: true }
+  - type: input
+    attributes: { label: Configuration repository, description: Name only, placeholder: demo-ideas-config }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Service open to users, description: "Service and port, the only entrance from outside", placeholder: "ui:8080" }
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Databases
+      description: "PostgreSQL. One per line: database=service that may use it. Leave empty if not needed"
+      placeholder: ideas=ideas-service

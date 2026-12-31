@@ -1,0 +1,44 @@
+# Issue form -> pull request. The bot is the author, so the platform team can approve it.
+name: order
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: order-${{ github.event.issue.number }}
+
+jobs:
+  pull-request:
+    # The repository is public, so forms from outside the organisation are ignored.
+    if: contains(github.event.issue.labels.*.name, 'order') && contains(fromJSON('["OWNER", "MEMBER"]'), github.event.issue.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.PROMOTER_CLIENT_ID }}
+          private-key: ${{ secrets.PROMOTER_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, token: "${{ steps.app.outputs.token }}" }
+      - name: Write the order and open the pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE_TOKEN: ${{ github.token }}
+          BODY: ${{ github.event.issue.body }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          say() { GH_TOKEN=$ISSUE_TOKEN gh issue comment "$NUMBER" --body "$1"; }
+          FILE=$(python scripts/order.py <<< "$BODY" 2> error.txt) || { say "The order was not accepted: $(cat error.txt). Edit the form to try again."; exit 1; }
+          rm error.txt; BRANCH="order/$NUMBER"; NAME=${FILE#orders/}; NAME=${NAME%.yaml}
+          git add "$FILE"
+          if git diff --cached --quiet; then say "\`$NAME\` already has exactly this infrastructure."; exit 0; fi
+          git config user.name "platform-bot"; git config user.email "platform-bot@users.noreply.github.com"
+          git switch -qc "$BRANCH"; git commit -qm "Order $NAME (#$NUMBER)"; git push -q --force origin "$BRANCH"
+          URL=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')
+          [ -n "$URL" ] || URL=$(gh pr create --base main --head "$BRANCH" --title "Order: $NAME" --body "Closes #$NUMBER. The \`check\` job shows the plan and builds this infrastructure on a trial cluster.")
+          say "Waiting for the platform team: $URL"

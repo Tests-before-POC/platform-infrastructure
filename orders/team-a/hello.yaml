@@ -1,0 +1,5 @@
+config_repo: demo-hello-config
+environments: [test, uat, prod]
+size: small
+entry: { service: hello-service, port: 80 }
+databases: {}

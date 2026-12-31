@@ -1,0 +1,32 @@
+# After the merge: checks the merged code once more and releases it by moving the branch "approved".
+# The agent in the target cluster picks it up within a minute, so GitHub needs no access to that cluster.
+name: apply
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apply
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: infrastructure
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - run: |
+          git push origin "HEAD:refs/heads/approved"
+          echo "Released \`${GITHUB_SHA::7}\` for the cluster" >> "$GITHUB_STEP_SUMMARY"

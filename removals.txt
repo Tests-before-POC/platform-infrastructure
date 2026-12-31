@@ -1,0 +1,1 @@
+# Environments that may be deleted together with their data, one per line: <team>-<application>-<env>

@@ -1,0 +1,82 @@
+# Runs Terraform inside the cluster. It only reads the public repository, nobody connects to it from outside.
+apiVersion: v1
+kind: Namespace
+metadata: { name: platform-system, labels: { pod-security.kubernetes.io/enforce: restricted } }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: terraform-agent, namespace: platform-system }
+---
+# Terraform creates namespaces, quotas and permissions, so it needs full rights. Teams have no access to this namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: terraform-agent }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin }
+subjects: [{ kind: ServiceAccount, name: terraform-agent, namespace: platform-system }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: terraform-agent, namespace: platform-system }
+data:
+  agent.sh: |
+    say() { echo "$(date -u +%H:%M:%S) $*"; }
+    run() {
+      rm -rf code; git clone -q --depth 1 -b approved "$REPO" code && cd code || return 1
+      terraform init -input=false -no-color > ../init.log 2>&1 || { tail -20 ../init.log; return 1; }
+      terraform plan -input=false -no-color -lock-timeout=60s -out=../plan > ../plan.log 2>&1 || { tail -30 ../plan.log; return 1; }
+      grep -q '^No changes' ../plan.log && { say "$1 no changes"; return 0; }
+      # Data is never lost by accident: such a namespace has to be named in removals.txt.
+      grep -E '^ *# .*(kubernetes_namespace|kubernetes_stateful_set|random_password).*(will be destroyed|must be replaced)' ../plan.log \
+        | sed 's/^[^"]*"\([^"]*\)".*/\1/' | sort -u > ../lost
+      while read -r name; do
+        grep -qxF "$name" removals.txt || { say "$1 STOP: this would delete $name, which is not in removals.txt"; return 1; }
+      done < ../lost
+      grep -E '^ *# .* (will|must) be |^Plan:' ../plan.log
+      terraform apply -input=false -no-color ../plan > ../apply.log 2>&1 || { tail -30 ../apply.log; return 1; }
+      say "$1 $(grep '^Apply complete' ../apply.log)"
+    }
+    done_for=none; next=0
+    say "watching $REPO, branch approved"
+    while :; do
+      head=$(git ls-remote "$REPO" refs/heads/approved 2> /dev/null | cut -c1-7)
+      # Every 10 minutes also without a new commit, to undo changes made by hand.
+      if [ -n "$head" ] && { [ "$head" != "$done_for" ] || [ "$(date +%s)" -ge "$next" ]; }; then
+        (run "$head") && done_for=$head || say "$head failed, next try in 10 minutes or after a new commit"
+        done_for=$head; next=$(($(date +%s) + 600))
+      fi
+      sleep 30
+    done
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: terraform-agent, namespace: platform-system }
+spec:
+  replicas: 1
+  strategy: { type: Recreate } # never two at the same time
+  selector: { matchLabels: { app: terraform-agent } }
+  template:
+    metadata: { labels: { app: terraform-agent } }
+    spec:
+      serviceAccountName: terraform-agent
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: agent
+          image: hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
+          command: [sh, /agent/agent.sh]
+          workingDir: /work
+          env:
+            - { name: REPO, value: "https://github.com/Tests-before-POC/platform-infrastructure.git" }
+            - { name: HOME, value: /work }
+            - { name: TF_PLUGIN_CACHE_DIR, value: /cache }
+          resources: { requests: { cpu: 50m, memory: 256Mi }, limits: { cpu: "1", memory: 768Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts:
+            - { name: script, mountPath: /agent }
+            - { name: work, mountPath: /work }
+            - { name: cache, mountPath: /cache }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: script, configMap: { name: terraform-agent } }
+        - { name: work, emptyDir: {} }
+        - { name: cache, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
