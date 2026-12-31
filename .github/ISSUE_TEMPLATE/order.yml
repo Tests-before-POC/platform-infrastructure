@@ -13,6 +13,7 @@ body:
       options: # one per line, scripts/team.py adds new ones
         - team-a
         - team-b
+        - team-c
     validations: { required: true }
   - type: input
     attributes: { label: Application name, description: "Small letters, digits and dashes, 3-20 characters", placeholder: ideas }
