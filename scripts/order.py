@@ -3,8 +3,10 @@ import pathlib
 import re
 import sys
 
+from team import FORM, NAME, teams
+
 FIELDS = {
-    "team": ("Team", r"team-[a-z0-9]{1,10}", "team-a"),
+    "team": ("Team", NAME, "team-a"),
     "application": ("Application name", r"[a-z][a-z0-9-]{1,18}[a-z0-9]", "ideas"),
     "config_repo": ("Configuration repository", r"[a-z0-9-]{3,50}", "demo-ideas-config"),
     "size": ("Size", r"small|medium", "small"),
@@ -22,6 +24,8 @@ def parse(body):
         order[key] = answers.get(label, "")
         if not re.fullmatch(pattern, order[key]):
             errors.append(f"- {label}: expected something like `{example}`")
+    if re.fullmatch(NAME, order["team"]) and order["team"] not in teams(FORM.read_text(encoding="utf-8")):
+        errors.append(f"- Team: `{order['team']}` is not on the list yet. Request a new team first")
     order["environments"] = [e for e in ("test", "uat", "prod") if re.search(rf"- \[[xX]\] {e.upper()}\b", answers.get("Environments", ""))]
     if not order["environments"]:
         errors.append("- Environments: choose at least one")

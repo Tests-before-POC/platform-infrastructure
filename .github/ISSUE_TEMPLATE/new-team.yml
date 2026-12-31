@@ -1,0 +1,14 @@
+name: Request a new team
+description: Your team is not on the list in the order form? Start here.
+title: "New team: "
+labels: [new-team]
+body:
+  - type: markdown
+    attributes:
+      value: After approval by the platform team, the name appears on the list in the order form. This page is public, so do not write names of people or companies.
+  - type: input
+    attributes: { label: Team name, description: "team- and up to 10 small letters or digits", placeholder: team-c }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Purpose, description: "What will the team build? One or two sentences for the platform team", placeholder: A simple application for notes }
+    validations: { required: true }

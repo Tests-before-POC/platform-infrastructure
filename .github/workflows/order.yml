@@ -1,4 +1,4 @@
-# Issue form -> pull request. The bot is the author, so the platform team can approve it.
+# Issue form (order or new team) -> pull request. The bot is the author, so the platform team can approve it.
 name: order
 on:
   issues:
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   pull-request:
-    if: startsWith(github.event.issue.title, 'Order')
+    if: startsWith(github.event.issue.title, 'Order') || startsWith(github.event.issue.title, 'New team')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -33,21 +33,29 @@ jobs:
           private-key: ${{ secrets.PROMOTER_PRIVATE_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: main, token: "${{ steps.app.outputs.token }}" }
-      - name: Write the order and open the pull request
+      - name: Write the change and open the pull request
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           ISSUE_TOKEN: ${{ github.token }}
           BODY: ${{ github.event.issue.body }}
+          REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
+          KIND: ${{ startsWith(github.event.issue.title, 'New team') && 'team' || 'order' }}
         run: |
           say() { GH_TOKEN=$ISSUE_TOKEN gh issue comment "$NUMBER" --body "$1"; }
-          FILE=$(python scripts/order.py <<< "$BODY" 2> error.txt) || { say "Not ready yet. Edit the form (three dots, Edit) and correct:"$'\n\n'"$(cat error.txt)"; exit 1; }
-          rm error.txt; BRANCH="order/$NUMBER"; NAME=${FILE#orders/}; NAME=${NAME%.yaml}
-          NEW=""; git ls-files --error-unmatch "$(dirname "$FILE")" > /dev/null 2>&1 || NEW=" (new team)"
-          git add "$FILE"
-          if git diff --cached --quiet; then say "\`$NAME\` already has exactly this infrastructure."; exit 0; fi
+          RESULT=$(python "scripts/$KIND.py" <<< "$BODY" 2> error.txt) || { say "Not ready yet. Edit the form (three dots, Edit) and correct:"$'\n\n'"$(cat error.txt)"; exit 1; }
+          rm error.txt; BRANCH="$KIND/$NUMBER"
+          if [ "$KIND" = team ]; then
+            TITLE="New team: $RESULT"; git add .github/ISSUE_TEMPLATE/order.yml
+            ABOUT="Adds the team to the list in the order form. The purpose is described in the issue."
+            NEXT="Once the team is on the list, choose \`$RESULT\` in a [new order](https://github.com/$REPO/issues/new?template=order.yml)."
+          else
+            NAME=${RESULT#orders/}; TITLE="Order: ${NAME%.yaml}"; git add "$RESULT"
+            ABOUT="The \`check\` job shows the plan and builds this infrastructure on a trial cluster."; NEXT=""
+          fi
+          if git diff --cached --quiet; then say "Nothing to change, this is already in place. $NEXT"; exit 0; fi
           git config user.name "platform-bot"; git config user.email "platform-bot@users.noreply.github.com"
-          git switch -qc "$BRANCH"; git commit -qm "Order $NAME (#$NUMBER)"; git push -q --force origin "$BRANCH"
+          git switch -qc "$BRANCH"; git commit -qm "$TITLE (#$NUMBER)"; git push -q --force origin "$BRANCH"
           URL=$(gh pr list --head "$BRANCH" --state open --json url --jq '.[0].url // empty')
-          [ -n "$URL" ] || URL=$(gh pr create --base main --head "$BRANCH" --title "Order: $NAME$NEW" --body "Closes #$NUMBER. The \`check\` job shows the plan and builds this infrastructure on a trial cluster.")
-          say "Waiting for the platform team: $URL"
+          [ -n "$URL" ] || URL=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "Closes #$NUMBER. $ABOUT")
+          say "Waiting for the platform team: $URL $NEXT"

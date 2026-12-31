@@ -46,7 +46,7 @@ class OrderTest(unittest.TestCase):
         self.assertIn("databases: {}\n", render(parse(body)))
 
     def test_wrong_answers_are_refused(self):
-        for old, new in (("team-b", "../../x"), ("medium", "huge"), ("ui:8080", "ui"), ("ideas=ideas-service", "a: b"),
+        for old, new in (("team-b", "../../x"), ("team-b", "team-unknown"), ("medium", "huge"), ("ui:8080", "ui"), ("ideas=ideas-service", "a: b"),
                          ("[X]", "[ ]"), ("\nideas\n", "\nideas\nsize: x\n")):
             with self.subTest(new), self.assertRaises(ValueError):
                 parse(BODY.replace(old, new).replace("[x]", "[ ]") if new == "[ ]" else BODY.replace(old, new))
