@@ -12,10 +12,10 @@ Go through this list before you send the form. The example is team `team-c` with
 | Field | Example | Meaning |
 |---|---|---|
 | Team | `team-c` | Choose it from the list |
-| Application name | `notes` | 3-20 characters: small letters, digits, dashes |
+| Application name | `notes` | One short name, 3-20 small letters, digits or dashes, no spaces. It becomes the address, so no other team may use it |
 | Environments | TEST, UAT | PROD can be added later |
 | Size | `medium` | Limit for one environment. `small`: 1 GB and 5 pods, `medium`: 4 GB and 20 pods. With a Java service and a database choose `medium` |
-| Configuration repository | `demo-notes-config` | Only the name. It will be created in step 4 |
+| Configuration repository | `demo-notes-config` | Says which version runs where. It is **not** the repository with the code. Only the name, ending with `-config`. It will be created in step 4 |
 | Service open to users | `web:8080` | The one service people open in the browser, and its port |
 | Databases | `notes=notes-service` | Database = service that uses it, each in its own line. Empty when not needed |
 
