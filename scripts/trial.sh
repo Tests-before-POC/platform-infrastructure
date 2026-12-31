@@ -73,4 +73,5 @@ Y
 k -n $NS wait pod/web --for=condition=Ready --timeout=60s > /dev/null
 for _ in $(seq 15); do C=$(code sample-test.localhost); [ "$C" = 200 ] && break; sleep 1; done
 [ "$C" = 200 ] || { k -n platform-gateway logs deploy/gateway --tail=20; bad "The gateway answers $C instead of 200 for an ordered address"; }
+[ "$(k -n platform-gateway get deploy gateway -o jsonpath='{.spec.template.spec.automountServiceAccountToken}')" = false ] || bad "The gateway must not have access to Kubernetes"
 ok "the gateway leads to the ordered service and to nothing else"
