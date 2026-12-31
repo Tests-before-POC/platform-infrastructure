@@ -95,30 +95,3 @@ resource "kubernetes_network_policy_v1" "gateway" {
     }
   }
 }
-
-resource "kubernetes_ingress_v1" "this" {
-  metadata {
-    name      = "entry"
-    namespace = local.ns
-  }
-  spec {
-    ingress_class_name = "platform"
-    rule {
-      host = local.host
-      http {
-        path {
-          path      = "/"
-          path_type = "Prefix"
-          backend {
-            service {
-              name = var.entry.service
-              port {
-                number = var.entry.port
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}

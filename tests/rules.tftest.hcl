@@ -7,14 +7,13 @@ variables {
   environment = "test"
   size        = "small"
   entry       = { service = "api", port = 80 }
-  gateway     = "platform-gateway"
 }
 
 run "correct_order" {
   command = plan
   module { source = "./modules/environment" }
   assert {
-    condition     = output.host == "hello-test.localhost"
+    condition     = output.route.host == "hello-test.localhost"
     error_message = "Wrong address."
   }
   assert {

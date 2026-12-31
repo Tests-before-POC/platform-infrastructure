@@ -34,4 +34,5 @@ variable "entry" {
 variable "gateway" {
   type        = string
   description = "Namespace of the shared gateway."
+  default     = "platform-gateway"
 }

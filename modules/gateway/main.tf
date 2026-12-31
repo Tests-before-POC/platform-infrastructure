@@ -6,9 +6,18 @@ terraform {
   }
 }
 
+variable "routes" {
+  type        = map(object({ host = string, url = string }))
+  description = "Address in the browser => service in the cluster."
+}
+
 locals {
   labels = { app = "gateway" }
   ns     = kubernetes_namespace_v1.this.metadata[0].name
+  routes = yamlencode(length(var.routes) == 0 ? {} : { http = {
+    routers  = { for name, r in var.routes : name => { rule = "Host(`${r.host}`)", service = name, entryPoints = ["web"] } }
+    services = { for name, r in var.routes : name => { loadBalancer = { servers = [{ url = r.url }] } } }
+  } })
 }
 
 resource "kubernetes_namespace_v1" "this" {
@@ -18,57 +27,14 @@ resource "kubernetes_namespace_v1" "this" {
   }
 }
 
-resource "kubernetes_service_account_v1" "this" {
+# The list of addresses comes from the orders. The gateway does not ask Kubernetes for anything,
+# so it needs no permissions. (Its own discovery mode would require reading every secret in the cluster.)
+resource "kubernetes_config_map_v1" "routes" {
   metadata {
-    name      = "gateway"
+    name      = "routes"
     namespace = local.ns
   }
-}
-
-resource "kubernetes_cluster_role_v1" "this" {
-  metadata {
-    name = "platform-gateway"
-  }
-  rule {
-    api_groups = [""]
-    resources  = ["services", "nodes", "namespaces"]
-    verbs      = ["get", "list", "watch"]
-  }
-  rule {
-    api_groups = ["discovery.k8s.io"]
-    resources  = ["endpointslices"]
-    verbs      = ["get", "list", "watch"]
-  }
-  rule {
-    api_groups = ["networking.k8s.io"]
-    resources  = ["ingresses", "ingressclasses"]
-    verbs      = ["get", "list", "watch"]
-  }
-}
-
-resource "kubernetes_cluster_role_binding_v1" "this" {
-  metadata {
-    name = "platform-gateway"
-  }
-  role_ref {
-    api_group = "rbac.authorization.k8s.io"
-    kind      = "ClusterRole"
-    name      = kubernetes_cluster_role_v1.this.metadata[0].name
-  }
-  subject {
-    kind      = "ServiceAccount"
-    name      = kubernetes_service_account_v1.this.metadata[0].name
-    namespace = local.ns
-  }
-}
-
-resource "kubernetes_ingress_class_v1" "this" {
-  metadata {
-    name = "platform"
-  }
-  spec {
-    controller = "traefik.io/ingress-controller"
-  }
+  data = { "routes.yaml" = local.routes }
 }
 
 resource "kubernetes_service_v1" "this" {
@@ -100,10 +66,12 @@ resource "kubernetes_deployment_v1" "this" {
     }
     template {
       metadata {
-        labels = local.labels
+        labels      = local.labels
+        annotations = { "platform/routes" = sha256(local.routes) } # new addresses restart the gateway
       }
       spec {
-        service_account_name = kubernetes_service_account_v1.this.metadata[0].name
+        automount_service_account_token = false
+        enable_service_links            = false
         security_context {
           run_as_non_root = true
           run_as_user     = 65532
@@ -121,9 +89,7 @@ resource "kubernetes_deployment_v1" "this" {
             "--entrypoints.web.address=:8000",
             "--entrypoints.health.address=:8001",
             "--ping.entrypoint=health",
-            "--providers.kubernetesingress=true",
-            "--providers.kubernetesingress.ingressclass=platform",
-            "--providers.kubernetesingress.disableclusterscoperesources=false",
+            "--providers.file.directory=/routes",
           ]
           port {
             name           = "web"
@@ -157,13 +123,19 @@ resource "kubernetes_deployment_v1" "this" {
               drop = ["ALL"]
             }
           }
+          volume_mount {
+            name       = "routes"
+            mount_path = "/routes"
+            read_only  = true
+          }
+        }
+        volume {
+          name = "routes"
+          config_map {
+            name = kubernetes_config_map_v1.routes.metadata[0].name
+          }
         }
       }
     }
   }
-  depends_on = [kubernetes_cluster_role_binding_v1.this]
-}
-
-output "namespace" {
-  value = local.ns
 }

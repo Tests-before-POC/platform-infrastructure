@@ -38,7 +38,8 @@ jobs:
         with: { terraform_version: 1.17.3, terraform_wrapper: false }
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with: { cluster_name: trial, wait: 120s }
-      - run: bash scripts/trial.sh kind-trial | tee -a "$GITHUB_STEP_SUMMARY"
+      - shell: bash # with pipefail, so a failed trial is not hidden by tee
+        run: bash scripts/trial.sh kind-trial | tee -a "$GITHUB_STEP_SUMMARY"
 
   gate: # the only check name the branch rules need to know
     if: always()

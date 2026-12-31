@@ -14,6 +14,7 @@ locals {
 
 module "gateway" {
   source = "./modules/gateway"
+  routes = { for key, e in module.environment : key => e.route }
 }
 
 module "environment" {
@@ -24,7 +25,6 @@ module "environment" {
   environment = each.value.environment
   size        = each.value.size
   entry       = each.value.entry
-  gateway     = module.gateway.namespace
 }
 
 module "postgres" {
